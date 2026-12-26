@@ -139,6 +139,8 @@ pub struct bochscpu_hooks_t {
     pub vmexit: Option<extern "C" fn(*mut c_void, u32, u32, u64)>,
 
     pub svm_vmexit: Option<extern "C" fn(*mut c_void, u32, i64, u64, u64)>,
+
+    pub cpuid: Option<extern "C" fn(*mut c_void, u32)>,
 }
 
 // like bochscpu's default Hooks::inp/outp: a guest asking for or sending data
@@ -358,6 +360,12 @@ impl Hooks for bochscpu_hooks_t {
     fn svm_vmexit(&mut self, id: u32, reason: i64, exitinfo1: u64, exitinfo2: u64) {
         if let Some(f) = self.svm_vmexit {
             f(self.ctx, id, reason, exitinfo1, exitinfo2);
+        }
+    }
+
+    fn cpuid(&mut self, id: u32) {
+        if let Some(f) = self.cpuid {
+            f(self.ctx, id);
         }
     }
 }
