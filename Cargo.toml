@@ -9,10 +9,8 @@ edition = "2024"
 crate-type = ["staticlib"]
 
 [dependencies]
-bochscpu = { path = "../bochscpu", features = ["serde"] }
+bochscpu = { path = "../bochscpu" }
 log = { version = "0.4", features = ["release_max_level_off"] }
-serde = "1"
-serde_yaml = "0.9"
 static_assertions = "1"
 stderrlog = "0.6"
 
