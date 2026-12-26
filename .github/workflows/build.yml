@@ -17,8 +17,8 @@ jobs:
         variant:
           - { os: windows-latest, arch: x64, crt: MT }
           - { os: windows-latest, arch: x64, crt: MD }
-          #- { os: windows-11-arm, arch: arm64, crt: MT } disabled due to bochscpu-build not supporting this
-          #- { os: windows-11-arm, arch: arm64, crt: MD }
+          - { os: windows-11-arm, arch: arm64, crt: MT }
+          - { os: windows-11-arm, arch: arm64, crt: MD }
           - { os: ubuntu-latest, arch: x64  }
           - { os: ubuntu-24.04-arm, arch: arm64 }
           - { os: macos-latest, arch: arm64  }
