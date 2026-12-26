@@ -4,14 +4,14 @@ use bochscpu::hook::*;
 use bochscpu::{Address, PhyAddress};
 
 // these have to be hard coded otherwise cbindgen wont pick up on them
-pub const BX_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN: u32 = 10;
-const_assert_eq!(BX_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN, Branch::JmpConditionalNotTaken as u32);
+pub const BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN: u32 = 10;
+const_assert_eq!(BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN, Branch::JmpConditionalNotTaken as u32);
 
-pub const BX_INSTR_IS_JMP_CONDITIONAL_TAKEN: u32 = 11;
-const_assert_eq!(BX_INSTR_IS_JMP_CONDITIONAL_TAKEN, Branch::JmpConditionalTaken as u32);
+pub const BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_TAKEN: u32 = 11;
+const_assert_eq!(BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_TAKEN, Branch::JmpConditionalTaken as u32);
 
-pub const BX_INSTR_IS_JMP: u32 = 12;
-const_assert_eq!(BX_INSTR_IS_JMP, Branch::Jmp as u32);
+pub const BOCHSCPU_INSTR_IS_JMP: u32 = 12;
+const_assert_eq!(BOCHSCPU_INSTR_IS_JMP, Branch::Jmp as u32);
 
 pub const BOCHSCPU_INSTR_IS_JMP_INDIRECT: u32 = 13;
 const_assert_eq!(BOCHSCPU_INSTR_IS_JMP_INDIRECT, Branch::JmpIndirect as u32);
@@ -43,7 +43,7 @@ const_assert_eq!(BOCHSCPU_INSTR_IS_SYSENTER, Branch::Sysenter as u32);
 pub const BOCHSCPU_INSTR_IS_SYSEXIT: u32 = 22;
 const_assert_eq!(BOCHSCPU_INSTR_IS_SYSEXIT, Branch::Sysexit as u32);
 
-pub const BOCHSCPU_INSTR_IS_UIRET : u32 = 23;
+pub const BOCHSCPU_INSTR_IS_UIRET: u32 = 23;
 const_assert_eq!(BOCHSCPU_INSTR_IS_UIRET, Branch::Uiret as u32);
 
 pub const BOCHSCPU_HOOK_MEM_READ: u32 = 0;
