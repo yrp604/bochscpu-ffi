@@ -135,6 +135,8 @@ pub struct bochscpu_hooks_t {
     pub wrmsr: Option<extern "C" fn(*mut c_void, u32, u32, u64)>,
 
     pub vmexit: Option<extern "C" fn(*mut c_void, u32, u32, u64)>,
+
+    pub svm_vmexit: Option<extern "C" fn(*mut c_void, u32, i64, u64, u64)>,
 }
 
 impl Hooks for bochscpu_hooks_t {
@@ -304,5 +306,10 @@ impl Hooks for bochscpu_hooks_t {
 
     fn vmexit(&mut self, id: u32, reason: u32, qualification: u64) {
         self.vmexit.map(|f| f(self.ctx, id, reason, qualification));
+    }
+
+    fn svm_vmexit(&mut self, id: u32, reason: i64, exitinfo1: u64, exitinfo2: u64) {
+        self.svm_vmexit
+            .map(|f| f(self.ctx, id, reason, exitinfo1, exitinfo2));
     }
 }
