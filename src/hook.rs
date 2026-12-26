@@ -93,8 +93,10 @@ const_assert_eq!(BOCHSCPU_HOOK_TLB_INVPCID, TlbCntrl::InvPcid as u32);
 /// Full desciptions of hook points can be found here:
 /// http://bochs.sourceforge.net/cgi-bin/lxr/source/instrument/instrumentation.txt
 ///
-/// If the hook value is NULL it will be treated as a no-op. The value of the
-/// ctx field will be passed as the first paramter to every hook and is fully
+/// If the hook value is NULL it will be treated as a no-op, except for inp and
+/// outp: there are no devices behind the i/o ports, so a guest in or out with
+/// no inp/outp hook to handle it aborts the process. The value of the ctx
+/// field will be passed as the first paramter to every hook and is fully
 /// controlled by the API author
 #[allow(non_camel_case_types)]
 #[derive(Clone, Debug, Hash)]
@@ -137,6 +139,16 @@ pub struct bochscpu_hooks_t {
     pub vmexit: Option<extern "C" fn(*mut c_void, u32, u32, u64)>,
 
     pub svm_vmexit: Option<extern "C" fn(*mut c_void, u32, i64, u64, u64)>,
+}
+
+// like bochscpu's default Hooks::inp/outp: a guest asking for or sending data
+// nothing provides shouldn't pass silently
+fn unhandled_io(what: &str, addr: u16, len: usize) -> ! {
+    panic!(
+        "guest {} i/o port {:#x} ({} bytes), there are no devices to handle it. \
+         Set the inp/outp hooks to allow port i/o",
+        what, addr, len
+    )
 }
 
 impl Hooks for bochscpu_hooks_t {
@@ -266,8 +278,9 @@ impl Hooks for bochscpu_hooks_t {
     }
 
     fn inp(&mut self, addr: u16, len: usize) {
-        if let Some(f) = self.inp {
-            f(self.ctx, addr, len);
+        match self.inp {
+            Some(f) => f(self.ctx, addr, len),
+            None => unhandled_io("read from", addr, len),
         }
     }
 
@@ -278,8 +291,9 @@ impl Hooks for bochscpu_hooks_t {
     }
 
     fn outp(&mut self, addr: u16, len: usize, val: u32) {
-        if let Some(f) = self.outp {
-            f(self.ctx, addr, len, val);
+        match self.outp {
+            Some(f) => f(self.ctx, addr, len, val),
+            None => unhandled_io("write to", addr, len),
         }
     }
 
