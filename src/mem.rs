@@ -70,6 +70,24 @@ pub unsafe extern "C" fn bochscpu_mem_virt_translate(cr3: u64, gva: u64) -> u64 
     }
 }
 
+// slice::from_raw_parts needs a non-null pointer even for an empty slice, but
+// C callers can reasonably pass NULL with a size of 0
+unsafe fn buf<'a>(p: *const u8, sz: usize) -> &'a [u8] {
+    if sz == 0 {
+        &[]
+    } else {
+        unsafe { slice::from_raw_parts(p, sz) }
+    }
+}
+
+unsafe fn buf_mut<'a>(p: *mut u8, sz: usize) -> &'a mut [u8] {
+    if sz == 0 {
+        &mut []
+    } else {
+        unsafe { slice::from_raw_parts_mut(p, sz) }
+    }
+}
+
 /// Read from GPA
 ///
 /// # Panics
@@ -80,7 +98,7 @@ pub unsafe extern "C" fn bochscpu_mem_virt_translate(cr3: u64, gva: u64) -> u64 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bochscpu_mem_phy_read(gpa: u64, hva: *mut u8, sz: usize) {
     unsafe {
-        let s = slice::from_raw_parts_mut(hva, sz);
+        let s = buf_mut(hva, sz);
         phy_read_slice(gpa, s);
     }
 }
@@ -95,7 +113,7 @@ pub unsafe extern "C" fn bochscpu_mem_phy_read(gpa: u64, hva: *mut u8, sz: usize
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bochscpu_mem_phy_write(gpa: u64, hva: *const u8, sz: usize) {
     unsafe {
-        let s = slice::from_raw_parts(hva, sz);
+        let s = buf(hva, sz);
         phy_write(gpa, s);
     }
 }
@@ -115,7 +133,7 @@ pub unsafe extern "C" fn bochscpu_mem_virt_write(
     sz: usize,
 ) -> i32 {
     unsafe {
-        let s = slice::from_raw_parts(hva, sz);
+        let s = buf(hva, sz);
 
         match virt_write_checked(cr3, gva, s) {
             Ok(_) => 0,
@@ -139,7 +157,7 @@ pub unsafe extern "C" fn bochscpu_mem_virt_read(
     sz: usize,
 ) -> i32 {
     unsafe {
-        let s = slice::from_raw_parts_mut(hva, sz);
+        let s = buf_mut(hva, sz);
 
         match virt_read_slice_checked(cr3, gva, s) {
             Ok(_) => 0,
