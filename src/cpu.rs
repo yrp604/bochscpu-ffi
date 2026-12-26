@@ -684,7 +684,7 @@ pub unsafe extern "C" fn bochscpu_cpu_set_cr0(p: bochscpu_cpu_t, val: u32) {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn bochscpu_cpu_cr4(p: bochscpu_cpu_t) -> u32 {
+pub unsafe extern "C" fn bochscpu_cpu_cr4(p: bochscpu_cpu_t) -> u64 {
     unsafe {
         let c = cpu(p);
 
@@ -693,7 +693,7 @@ pub unsafe extern "C" fn bochscpu_cpu_cr4(p: bochscpu_cpu_t) -> u32 {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn bochscpu_cpu_set_cr4(p: bochscpu_cpu_t, val: u32) {
+pub unsafe extern "C" fn bochscpu_cpu_set_cr4(p: bochscpu_cpu_t, val: u64) {
     unsafe {
         let c = cpu(p);
 
