@@ -4,14 +4,14 @@ use bochscpu::hook::*;
 use bochscpu::{Address, PhyAddress};
 
 // these have to be hard coded otherwise cbindgen wont pick up on them
-pub const BX_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN: u32 = 10;
-const_assert_eq!(BX_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN, Branch::JmpConditionalNotTaken as u32);
+pub const BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN: u32 = 10;
+const_assert_eq!(BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN, Branch::JmpConditionalNotTaken as u32);
 
-pub const BX_INSTR_IS_JMP_CONDITIONAL_TAKEN: u32 = 11;
-const_assert_eq!(BX_INSTR_IS_JMP_CONDITIONAL_TAKEN, Branch::JmpConditionalTaken as u32);
+pub const BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_TAKEN: u32 = 11;
+const_assert_eq!(BOCHSCPU_INSTR_IS_JMP_CONDITIONAL_TAKEN, Branch::JmpConditionalTaken as u32);
 
-pub const BX_INSTR_IS_JMP: u32 = 12;
-const_assert_eq!(BX_INSTR_IS_JMP, Branch::Jmp as u32);
+pub const BOCHSCPU_INSTR_IS_JMP: u32 = 12;
+const_assert_eq!(BOCHSCPU_INSTR_IS_JMP, Branch::Jmp as u32);
 
 pub const BOCHSCPU_INSTR_IS_JMP_INDIRECT: u32 = 13;
 const_assert_eq!(BOCHSCPU_INSTR_IS_JMP_INDIRECT, Branch::JmpIndirect as u32);
@@ -43,7 +43,7 @@ const_assert_eq!(BOCHSCPU_INSTR_IS_SYSENTER, Branch::Sysenter as u32);
 pub const BOCHSCPU_INSTR_IS_SYSEXIT: u32 = 22;
 const_assert_eq!(BOCHSCPU_INSTR_IS_SYSEXIT, Branch::Sysexit as u32);
 
-pub const BOCHSCPU_INSTR_IS_UIRET : u32 = 23;
+pub const BOCHSCPU_INSTR_IS_UIRET: u32 = 23;
 const_assert_eq!(BOCHSCPU_INSTR_IS_UIRET, Branch::Uiret as u32);
 
 pub const BOCHSCPU_HOOK_MEM_READ: u32 = 0;
@@ -93,8 +93,10 @@ const_assert_eq!(BOCHSCPU_HOOK_TLB_INVPCID, TlbCntrl::InvPcid as u32);
 /// Full desciptions of hook points can be found here:
 /// http://bochs.sourceforge.net/cgi-bin/lxr/source/instrument/instrumentation.txt
 ///
-/// If the hook value is NULL it will be treated as a no-op. The value of the
-/// ctx field will be passed as the first paramter to every hook and is fully
+/// If the hook value is NULL it will be treated as a no-op, except for inp and
+/// outp: there are no devices behind the i/o ports, so a guest in or out with
+/// no inp/outp hook to handle it aborts the process. The value of the ctx
+/// field will be passed as the first paramter to every hook and is fully
 /// controlled by the API author
 #[allow(non_camel_case_types)]
 #[derive(Clone, Debug, Hash)]
@@ -129,35 +131,57 @@ pub struct bochscpu_hooks_t {
     pub inp2: Option<extern "C" fn(*mut c_void, u16, usize, u32)>,
     pub outp: Option<extern "C" fn(*mut c_void, u16, usize, u32)>,
 
-    pub lin_access: Option<extern "C" fn(*mut c_void, u32, u64, u64, usize, u32, u32)>,
-    pub phy_access: Option<extern "C" fn(*mut c_void, u32, u64, usize, u32, u32)>,
+    pub lin_access: Option<extern "C" fn(*mut c_void, u32, u64, u64, usize, u32, u32, *const u8)>,
+    pub phy_access: Option<extern "C" fn(*mut c_void, u32, u64, usize, u32, u32, *const u8)>,
 
     pub wrmsr: Option<extern "C" fn(*mut c_void, u32, u32, u64)>,
 
     pub vmexit: Option<extern "C" fn(*mut c_void, u32, u32, u64)>,
+
+    pub svm_vmexit: Option<extern "C" fn(*mut c_void, u32, i64, u64, u64)>,
+
+    pub cpuid: Option<extern "C" fn(*mut c_void, u32)>,
+}
+
+// like bochscpu's default Hooks::inp/outp: a guest asking for or sending data
+// nothing provides shouldn't pass silently
+fn unhandled_io(what: &str, addr: u16, len: usize) -> ! {
+    panic!(
+        "guest {} i/o port {:#x} ({} bytes), there are no devices to handle it. \
+         Set the inp/outp hooks to allow port i/o",
+        what, addr, len
+    )
 }
 
 impl Hooks for bochscpu_hooks_t {
     fn reset(&mut self, id: u32, ty: ResetSource) {
-        self.reset.map(|f| f(self.ctx, id, ty as u32));
+        if let Some(f) = self.reset {
+            f(self.ctx, id, ty as u32);
+        }
     }
 
     fn hlt(&mut self, id: u32) {
-        self.hlt.map(|f| f(self.ctx, id));
+        if let Some(f) = self.hlt {
+            f(self.ctx, id);
+        }
     }
 
     fn mwait(&mut self, id: u32, addr: PhyAddress, len: usize, flags: u32) {
-        self.mwait.map(|f| f(self.ctx, id, addr, len, flags));
+        if let Some(f) = self.mwait {
+            f(self.ctx, id, addr, len, flags);
+        }
     }
 
     fn branch_taken(&mut self, id: u32, what: Branch, branch_pc: Address, new_pc: Address) {
-        self.branch_taken
-            .map(|f| f(self.ctx, id, what as u32, branch_pc, new_pc));
+        if let Some(f) = self.branch_taken {
+            f(self.ctx, id, what as u32, branch_pc, new_pc);
+        }
     }
 
     fn branch_not_taken(&mut self, id: u32, what: Branch, pc: Address, new_pc: Address) {
-        self.branch_not_taken
-            .map(|f| f(self.ctx, id, what as u32, pc, new_pc));
+        if let Some(f) = self.branch_not_taken {
+            f(self.ctx, id, what as u32, pc, new_pc);
+        }
     }
 
     fn far_branch(
@@ -167,7 +191,7 @@ impl Hooks for bochscpu_hooks_t {
         branch_pc: (u16, Address),
         new_pc: (u16, Address),
     ) {
-        self.far_branch.map(|f| {
+        if let Some(f) = self.far_branch {
             f(
                 self.ctx,
                 id,
@@ -176,12 +200,12 @@ impl Hooks for bochscpu_hooks_t {
                 branch_pc.1,
                 new_pc.0,
                 new_pc.1,
-            )
-        });
+            );
+        }
     }
 
     fn opcode(&mut self, id: u32, ins: *const c_void, opcode: &[u8], is_32: bool, is_64: bool) {
-        self.opcode.map(|f| {
+        if let Some(f) = self.opcode {
             f(
                 self.ctx,
                 id,
@@ -190,66 +214,89 @@ impl Hooks for bochscpu_hooks_t {
                 opcode.len(),
                 is_32,
                 is_64,
-            )
-        });
+            );
+        }
     }
 
     fn interrupt(&mut self, id: u32, vector: u32) {
-        self.interrupt.map(|f| f(self.ctx, id, vector));
+        if let Some(f) = self.interrupt {
+            f(self.ctx, id, vector);
+        }
     }
 
     fn exception(&mut self, id: u32, vector: u32, error_code: u32) {
-        self.exception.map(|f| f(self.ctx, id, vector, error_code));
+        if let Some(f) = self.exception {
+            f(self.ctx, id, vector, error_code);
+        }
     }
 
     fn hw_interrupt(&mut self, id: u32, vector: u32, pc: (u16, Address)) {
-        self.hw_interrupt
-            .map(|f| f(self.ctx, id, vector, pc.0, pc.1));
+        if let Some(f) = self.hw_interrupt {
+            f(self.ctx, id, vector, pc.0, pc.1);
+        }
     }
 
     fn tlb_cntrl(&mut self, id: u32, what: TlbCntrl, new_cr: Option<PhyAddress>) {
-        let cr = match new_cr {
-            Some(v) => v,
-            None => 0,
-        };
-        self.tlb_cntrl.map(|f| f(self.ctx, id, what as u32, cr));
+        let cr = new_cr.unwrap_or(0);
+        if let Some(f) = self.tlb_cntrl {
+            f(self.ctx, id, what as u32, cr);
+        }
     }
 
     fn cache_cntrl(&mut self, id: u32, what: CacheCntrl) {
-        self.cache_cntrl.map(|f| f(self.ctx, id, what as u32));
+        if let Some(f) = self.cache_cntrl {
+            f(self.ctx, id, what as u32);
+        }
     }
 
     fn prefetch_hint(&mut self, id: u32, what: PrefetchHint, seg: u32, off: Address) {
-        self.prefetch_hint
-            .map(|f| f(self.ctx, id, what as u32, seg, off));
+        if let Some(f) = self.prefetch_hint {
+            f(self.ctx, id, what as u32, seg, off);
+        }
     }
 
     fn clflush(&mut self, id: u32, vaddr: Address, paddr: PhyAddress) {
-        self.clflush.map(|f| f(self.ctx, id, vaddr, paddr));
+        if let Some(f) = self.clflush {
+            f(self.ctx, id, vaddr, paddr);
+        }
     }
 
     fn before_execution(&mut self, id: u32, ins: *mut c_void) {
-        self.before_execution.map(|f| f(self.ctx, id, ins));
+        if let Some(f) = self.before_execution {
+            f(self.ctx, id, ins);
+        }
     }
 
     fn after_execution(&mut self, id: u32, ins: *mut c_void) {
-        self.after_execution.map(|f| f(self.ctx, id, ins));
+        if let Some(f) = self.after_execution {
+            f(self.ctx, id, ins);
+        }
     }
 
     fn repeat_iteration(&mut self, id: u32, ins: *mut c_void) {
-        self.repeat_iteration.map(|f| f(self.ctx, id, ins));
+        if let Some(f) = self.repeat_iteration {
+            f(self.ctx, id, ins);
+        }
     }
 
     fn inp(&mut self, addr: u16, len: usize) {
-        self.inp.map(|f| f(self.ctx, addr, len));
+        match self.inp {
+            Some(f) => f(self.ctx, addr, len),
+            None => unhandled_io("read from", addr, len),
+        }
     }
 
     fn inp2(&mut self, addr: u16, len: usize, val: u32) {
-        self.inp2.map(|f| f(self.ctx, addr, len, val));
+        if let Some(f) = self.inp2 {
+            f(self.ctx, addr, len, val);
+        }
     }
 
     fn outp(&mut self, addr: u16, len: usize, val: u32) {
-        self.outp.map(|f| f(self.ctx, addr, len, val));
+        match self.outp {
+            Some(f) => f(self.ctx, addr, len, val),
+            None => unhandled_io("write to", addr, len),
+        }
     }
 
     fn lin_access(
@@ -260,9 +307,20 @@ impl Hooks for bochscpu_hooks_t {
         len: usize,
         memty: MemType,
         rw: MemAccess,
+        data: &[u8],
     ) {
-        self.lin_access
-            .map(|f| f(self.ctx, id, vaddr, paddr, len, memty as u32, rw as u32));
+        if let Some(f) = self.lin_access {
+            f(
+                self.ctx,
+                id,
+                vaddr,
+                paddr,
+                len,
+                memty as u32,
+                rw as u32,
+                data.as_ptr(),
+            );
+        }
     }
 
     fn phy_access(
@@ -272,16 +330,42 @@ impl Hooks for bochscpu_hooks_t {
         len: usize,
         memty: MemType,
         rw: MemAccess,
+        data: &[u8],
     ) {
-        self.phy_access
-            .map(|f| f(self.ctx, id, paddr, len, memty as u32, rw as u32));
+        if let Some(f) = self.phy_access {
+            f(
+                self.ctx,
+                id,
+                paddr,
+                len,
+                memty as u32,
+                rw as u32,
+                data.as_ptr(),
+            );
+        }
     }
 
     fn wrmsr(&mut self, id: u32, msr: u32, val: u64) {
-        self.wrmsr.map(|f| f(self.ctx, id, msr, val));
+        if let Some(f) = self.wrmsr {
+            f(self.ctx, id, msr, val);
+        }
     }
 
     fn vmexit(&mut self, id: u32, reason: u32, qualification: u64) {
-        self.vmexit.map(|f| f(self.ctx, id, reason, qualification));
+        if let Some(f) = self.vmexit {
+            f(self.ctx, id, reason, qualification);
+        }
+    }
+
+    fn svm_vmexit(&mut self, id: u32, reason: i64, exitinfo1: u64, exitinfo2: u64) {
+        if let Some(f) = self.svm_vmexit {
+            f(self.ctx, id, reason, exitinfo1, exitinfo2);
+        }
+    }
+
+    fn cpuid(&mut self, id: u32) {
+        if let Some(f) = self.cpuid {
+            f(self.ctx, id);
+        }
     }
 }
