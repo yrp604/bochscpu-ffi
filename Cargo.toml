@@ -10,7 +10,7 @@ crate-type = ["staticlib"]
 
 [dependencies]
 bochscpu = { path = "../bochscpu" }
-log = { version = "0.4", features = ["release_max_level_off"] }
+log = "0.4"
 static_assertions = "1"
 stderrlog = "0.6"
 
