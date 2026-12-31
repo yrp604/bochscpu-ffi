@@ -4,7 +4,9 @@ use log::LevelFilter;
 
 /// Set the log level: 0 error, 1 warn, 2 info, 3 debug, 4 and up trace.
 ///
-/// Can be called again to change the level.
+/// Can be called again to change the level. In release builds bochscpu
+/// doesn't pass bochs' own messages on (formatting them is too slow), except
+/// fatal ones, which are always printed.
 #[unsafe(no_mangle)]
 pub extern "C" fn bochscpu_log_set_level(level: usize) {
     static INIT: Once = Once::new();
