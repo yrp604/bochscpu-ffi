@@ -58,6 +58,81 @@ const_assert_eq!(BOCHSCPU_HOOK_MEM_EXECUTE, MemAccess::Execute as u32);
 pub const BOCHSCPU_HOOK_MEM_RW: u32 = 3;
 const_assert_eq!(BOCHSCPU_HOOK_MEM_RW, MemAccess::RW as u32);
 
+pub const BOCHSCPU_HOOK_MEM_SHADOW_STACK_READ: u32 = 4;
+const_assert_eq!(BOCHSCPU_HOOK_MEM_SHADOW_STACK_READ, MemAccess::ShadowStackRead as u32);
+
+pub const BOCHSCPU_HOOK_MEM_SHADOW_STACK_WRITE: u32 = 5;
+const_assert_eq!(BOCHSCPU_HOOK_MEM_SHADOW_STACK_WRITE, MemAccess::ShadowStackWrite as u32);
+
+pub const BOCHSCPU_HOOK_MEM_SHADOW_STACK_INVALID: u32 = 6;
+const_assert_eq!(BOCHSCPU_HOOK_MEM_SHADOW_STACK_INVALID, MemAccess::ShadowStackInvalid as u32);
+
+pub const BOCHSCPU_HOOK_MEM_SHADOW_STACK_RW: u32 = 7;
+const_assert_eq!(BOCHSCPU_HOOK_MEM_SHADOW_STACK_RW, MemAccess::ShadowStackRW as u32);
+
+pub const BOCHSCPU_HOOK_MEM_IMPLICIT_SUPERVISOR_READ: u32 = 8;
+const_assert_eq!(BOCHSCPU_HOOK_MEM_IMPLICIT_SUPERVISOR_READ, MemAccess::ImplicitSupervisorRead as u32);
+
+pub const BOCHSCPU_HOOK_MEM_IMPLICIT_SUPERVISOR_WRITE: u32 = 9;
+const_assert_eq!(BOCHSCPU_HOOK_MEM_IMPLICIT_SUPERVISOR_WRITE, MemAccess::ImplicitSupervisorWrite as u32);
+
+pub const BOCHSCPU_HOOK_MEMTYPE_UC: u32 = 0;
+const_assert_eq!(BOCHSCPU_HOOK_MEMTYPE_UC, MemType::Uc as u32);
+
+pub const BOCHSCPU_HOOK_MEMTYPE_WC: u32 = 1;
+const_assert_eq!(BOCHSCPU_HOOK_MEMTYPE_WC, MemType::Wc as u32);
+
+pub const BOCHSCPU_HOOK_MEMTYPE_WT: u32 = 4;
+const_assert_eq!(BOCHSCPU_HOOK_MEMTYPE_WT, MemType::Wt as u32);
+
+pub const BOCHSCPU_HOOK_MEMTYPE_WP: u32 = 5;
+const_assert_eq!(BOCHSCPU_HOOK_MEMTYPE_WP, MemType::Wp as u32);
+
+pub const BOCHSCPU_HOOK_MEMTYPE_WB: u32 = 6;
+const_assert_eq!(BOCHSCPU_HOOK_MEMTYPE_WB, MemType::Wb as u32);
+
+pub const BOCHSCPU_HOOK_MEMTYPE_UC_WEAK: u32 = 7;
+const_assert_eq!(BOCHSCPU_HOOK_MEMTYPE_UC_WEAK, MemType::UcWeak as u32);
+
+pub const BOCHSCPU_HOOK_MEMTYPE_INVALID: u32 = 8;
+const_assert_eq!(BOCHSCPU_HOOK_MEMTYPE_INVALID, MemType::Invalid as u32);
+
+pub const BOCHSCPU_HOOK_RESET_SOFTWARE: u32 = 10;
+const_assert_eq!(BOCHSCPU_HOOK_RESET_SOFTWARE, ResetSource::Software as u32);
+
+pub const BOCHSCPU_HOOK_RESET_HARDWARE: u32 = 11;
+const_assert_eq!(BOCHSCPU_HOOK_RESET_HARDWARE, ResetSource::Hardware as u32);
+
+pub const BOCHSCPU_HOOK_CACHE_INVD: u32 = 10;
+const_assert_eq!(BOCHSCPU_HOOK_CACHE_INVD, CacheCntrl::Invd as u32);
+
+pub const BOCHSCPU_HOOK_CACHE_WBINVD: u32 = 11;
+const_assert_eq!(BOCHSCPU_HOOK_CACHE_WBINVD, CacheCntrl::Wbind as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_NTA: u32 = 0;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_NTA, PrefetchHint::Nta as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_T0: u32 = 1;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_T0, PrefetchHint::T0 as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_T1: u32 = 2;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_T1, PrefetchHint::T1 as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_T2: u32 = 3;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_T2, PrefetchHint::T2 as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_HINT4: u32 = 4;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_HINT4, PrefetchHint::Hint4 as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_HINT5: u32 = 5;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_HINT5, PrefetchHint::Hint5 as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_HINT6: u32 = 6;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_HINT6, PrefetchHint::Hint6 as u32);
+
+pub const BOCHSCPU_HOOK_PREFETCH_HINT7: u32 = 7;
+const_assert_eq!(BOCHSCPU_HOOK_PREFETCH_HINT7, PrefetchHint::Hint7 as u32);
+
 pub const BOCHSCPU_HOOK_TLB_CR0: u32 = 10;
 const_assert_eq!(BOCHSCPU_HOOK_TLB_CR0, TlbCntrl::MovCr0 as u32);
 
