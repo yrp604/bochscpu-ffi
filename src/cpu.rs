@@ -27,8 +27,8 @@ unsafe fn cpu<'a>(p: bochscpu_cpu_t) -> &'a Cpu {
 
 /// Create a new Cpu
 ///
-/// Create a new Cpu with the specified id. If SMP is not enabled, the id is
-/// ignored.
+/// Create a new Cpu with the specified id. bochscpu is built for a single
+/// cpu, so the id must be 0, any other id aborts.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bochscpu_cpu_new(id: u32) -> bochscpu_cpu_t {
     unsafe {
@@ -39,7 +39,8 @@ pub unsafe extern "C" fn bochscpu_cpu_new(id: u32) -> bochscpu_cpu_t {
 
 /// Create a new Cpu
 ///
-/// Instantiate an already existing cpu with the specified id.
+/// Instantiate an already existing cpu with the specified id, which must be
+/// 0 like for `bochscpu_cpu_new`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bochscpu_cpu_from(id: u32) -> bochscpu_cpu_t {
     let c = Box::new(Cpu::from(id));
@@ -908,6 +909,25 @@ pub unsafe extern "C" fn bochscpu_cpu_set_zmm(
         let c = cpu(p);
 
         c.set_zmm(idx, *z)
+    }
+}
+
+/// AVX-512 opmask register k0-k7
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bochscpu_cpu_opmask(p: bochscpu_cpu_t, idx: usize) -> u64 {
+    unsafe {
+        let c = cpu(p);
+
+        c.opmask(idx)
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bochscpu_cpu_set_opmask(p: bochscpu_cpu_t, idx: usize, val: u64) {
+    unsafe {
+        let c = cpu(p);
+
+        c.set_opmask(idx, val)
     }
 }
 
